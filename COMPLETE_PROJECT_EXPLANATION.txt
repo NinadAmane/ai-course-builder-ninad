@@ -1,0 +1,387 @@
+Alright, let's break down YOUR AI Course Builder project in a way that'll help you own it in that interview! I'll explain it like you're showing off something you built from scratch (which you kinda did through vibe coding 😉).
+The Big Picture - What You Built
+You created an AI-powered learning platform that generates personalized courses on any topic. Think of it as "YouTube University meets AI" - it doesn't just throw random videos at you, it creates a structured learning path with:
+
+AI-generated course outlines
+Curated YouTube videos (filtered and ranked by relevance)
+Web resources from trusted sources
+AI-written summaries for each module
+
+The killer feature: You use semantic search (AI that understands meaning, not just keywords) to find the BEST videos, not just popular ones.
+The Tech Stack - Your Smart Choices
+Frontend (client/)
+
+React 19 with Vite - Latest and fastest build tool
+Tailwind CSS v4 - Utility-first CSS (you're using the cutting-edge PostCSS version)
+Security-first markdown - You sanitize user content with DOMPurify (shows security awareness!)
+
+Backend (server/)
+
+Express 5 with proper security (helmet, CORS, rate limiting)
+MongoDB for caching courses and embeddings
+Google's Gemini AI for content generation (free tier!)
+Local AI embeddings using MiniLM - This is clever! No expensive vector databases like Pinecone
+
+How It Works - The Flow
+When someone enters a topic like "Machine Learning" in your HomePage:
+
+Cache Check (courseController.js)
+
+First, you check if this course already exists in MongoDB
+If it does and user doesn't want refresh, you serve it instantly (smart optimization!)
+
+
+AI Course Generation (geminiService.js)
+
+Gemini creates a structured outline with 3-5 modules
+Each module has a title and learning objective
+You have robust error handling with retries and fallbacks
+
+
+Video Discovery (youtubeService.js)
+
+YouTube API search for each module
+You fetch extra metadata (views, duration, likes)
+Smart filtering: minimum views, duration limits, upload date
+
+
+Semantic Ranking (This is your secret sauce! - embeddingService.js)
+
+Convert text to mathematical vectors using MiniLM
+Compare video descriptions/transcripts with learning objectives
+Score videos by meaning, not just keywords
+Cache embeddings in VideoEmbedding collection (performance optimization!)
+
+
+Resource Curation (webSearchService.js)
+
+Multi-source search: Wikipedia, ArXiv, Stack Overflow, Coursera
+URL sanitization (removes tracking params)
+Scoring algorithm favors educational content
+
+
+AI Summaries (geminiService.js)
+
+700-1100 word deep-dive summaries
+Uses video transcripts as context when available
+Fallback mechanisms if API fails
+
+
+
+Interview Talking Points
+"What challenges did you face?"
+
+Rate Limiting & Costs:
+
+"I implemented local embeddings instead of paid services like OpenAI. The MiniLM model runs completely free on my server."
+"I cache everything aggressively in MongoDB to minimize API calls."
+
+
+Reliability:
+
+"APIs fail. I built extensive fallbacks - if Gemini is down, I have heuristic summaries. If transcripts fail, I use video metadata."
+"Check out my retry logic with exponential backoff in transcriptService.js"
+
+
+Security:
+
+"I sanitize all markdown content before rendering to prevent XSS attacks"
+"Rate limiting prevents abuse (60 requests/minute)"
+"CORS is properly configured with an allowlist"
+
+
+
+"Why these technical choices?"
+
+Why Semantic Search?
+
+"Keywords miss context. A video titled 'ML Basics' might be better than 'Ultimate Machine Learning Tutorial' if the content is actually more relevant."
+"I use cosine similarity to mathematically measure how similar video content is to learning objectives."
+
+
+Why MongoDB?
+
+"Document structure perfectly matches course data (nested modules, videos, resources)"
+"Caching embeddings saves compute time - calculate once, reuse forever"
+
+
+Why Gemini over GPT?
+
+"Free tier is generous, fast response times"
+"The 1.5 Flash model is optimized for structured data generation"
+
+
+
+"What's unique about your implementation?"
+
+Hybrid Approach: Combines multiple AI techniques (generation, embeddings, ranking)
+Cost-Effective: Runs on free tiers and local models
+Production-Ready: Error handling, caching, rate limiting, security headers
+User-Focused: Filters for video quality (views, duration), recent content options
+
+"Walk me through the code"
+Start with the user journey:
+
+User enters topic in HomePage.jsx
+Request hits POST /api/generate
+Controller orchestrates services:
+
+Gemini for outline
+YouTube for videos
+Embeddings for ranking
+Web search for resources
+
+
+Results cached in MongoDB
+Frontend renders with sanitized markdown
+
+"Future improvements?"
+
+"I've stubbed out User.js and UserProgress.js models for authentication and progress tracking"
+"Planning to add quiz generation using the quiz structure in the Course model"
+"Could add collaborative filtering - recommend courses based on what similar users liked"
+
+Quick Demo Script
+"Let me show you how it works. When I enter 'React Hooks' as a topic..."
+
+"First, it checks if we've generated this before (MongoDB cache)"
+"If not, Gemini creates a learning path - see these modules? Each targets a specific learning objective"
+"For each module, I fetch relevant YouTube videos. But here's the cool part - I can enable semantic search"
+"With semantic search ON, it actually understands the content, not just matching keywords"
+"Notice the relevance scores? That's my embedding algorithm ranking videos by actual educational value"
+"I also pull in web resources - documentation, tutorials, research papers"
+"And finally, AI-generated summaries that synthesize everything"
+
+Remember: You built a production-grade system with proper error handling, security, and performance optimizations. This isn't a toy project - it's architected to scale! 🚀
+
+
+
+USE THIS PROMPT IN GPT TO ASK FURTHER QUESTIONS:
+You are an expert software engineer assisting with a MERN-style project called “AI Course Builder.” Use the following repository context to answer any questions. Always cite specific files and functions by path (e.g., [server/controllers/courseController.js](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/server/controllers/courseController.js:0:0-0:0)) and explain end-to-end flow clearly. If the user asks for changes, propose minimal, high-quality diffs and explain the rationale. If something is not implemented, say so and propose a sensible approach.
+
+========================================
+PROJECT OVERVIEW
+========================================
+Purpose: Generate a curated learning path (“course”) for a topic:
+- AI-generated outline and long-form summaries
+- YouTube videos with metadata filtering and semantic reranking
+- Curated web resources from trusted/public sources
+
+Key ideas:
+- LLM (Gemini) for outline and summaries, with robust fallbacks
+- Free local embeddings (MiniLM via `@xenova/transformers`) for semantic search
+- MongoDB caches for courses and per-video embeddings
+- Transcripts via `youtube-transcript` (free)
+- Curated resource search with URL sanitization and scoring
+
+========================================
+TECH STACK
+========================================
+Frontend (in `client/`):
+- React 19, Vite 7, React Router 7
+- Tailwind CSS v4 (`@tailwindcss/postcss`)
+- Icons: `lucide-react`
+- HTTP: `axios`
+- Markdown: `marked` + `dompurify` for safe rendering
+
+Backend (in `server/`):
+- Node.js, Express 5
+- MongoDB via Mongoose 8
+- Security: `helmet`, CORS w/ allowlist, `express-rate-limit`
+- LLM: `@google/generative-ai` (Gemini 1.5 Flash)
+- YouTube: `googleapis` (Data API v3)
+- Local embeddings: `@xenova/transformers` (MiniLM, no paid vector DB)
+- Transcripts: `youtube-transcript`
+- Web resources: custom DuckDuckGo + public APIs with sanitation
+
+Monorepo:
+- Root [package.json](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/package.json:0:0-0:0) has `youtube-transcript`
+- [client/package.json](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/client/package.json:0:0-0:0) and [server/package.json](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/server/package.json:0:0-0:0) manage app-specific deps
+
+========================================
+FRONTEND ENTRY AND ROUTING
+========================================
+- Entry: [client/src/main.jsx](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/client/src/main.jsx:0:0-0:0) → renders `<App />`
+- Router: [client/src/App.jsx](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/client/src/App.jsx:0:0-0:0)
+  - `/` → [IntroPage](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/client/src/App.jsx:4:0-132:1) (marketing/features)
+  - `/app` → [HomePage](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/client/src/pages/HomePage.jsx:51:0-462:1) (main app)
+  - `*` → [NotFound](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/client/src/App.jsx:134:0-144:1)
+- Dark theme currently forced via `<div className="dark">` wrapper (no toggle yet)
+- Tailwind config: [client/tailwind.config.js](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/client/tailwind.config.js:0:0-0:0); PostCSS: [client/postcss.config.mjs](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/client/postcss.config.mjs:0:0-0:0)
+
+Key page: [client/src/pages/HomePage.jsx](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/client/src/pages/HomePage.jsx:0:0-0:0)
+- State: `topic`, `semantic`, `minViews`, `minMinutes`, `maxMinutes`, `uploadedAfter`, `refresh`, `isLoading`, `course`, `error`
+- API base: `API_BASE = import.meta.env?.VITE_API_URL || 'http://localhost:5000'`
+- Submit: POST `${API_BASE}/api/generate` with body:
+  { topic, refresh, semantic, filters: { minViews, minMinutes, maxMinutes, uploadedAfter } }
+- Cancel support with `AbortController`
+- LocalStorage recent topics
+- Safe Markdown render: `marked.parse()` + `DOMPurify.sanitize()` (component [SafeHTML](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/client/src/pages/HomePage.jsx:28:0-36:1))
+- Renders per-module:
+  - `title`, `learningObjective`
+  - `summary` (Markdown as sanitized HTML)
+  - `videos` (with `relevanceScore`, views, duration, channel data)
+  - `resources` (title/url/source/snippet)
+
+========================================
+BACKEND ENTRY AND MIDDLEWARE
+========================================
+[server/index.js](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/server/index.js:0:0-0:0):
+- CORS config: `CLIENT_ORIGIN` allowlist or `true` (dev)
+- `helmet()` security headers
+- JSON parser
+- Rate limiter on `/api`: 60 req/min/IP
+- Response timeout: 65s
+- Health: `GET /` → “Server is running!”
+- Routes:
+  - `POST /api/generate` → [server/routes/courseRoutes.js](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/server/routes/courseRoutes.js:0:0-0:0) → [courseController.generateCourse](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/controllers/courseController.js:78:0-302:2)
+  - `GET /api/video-summary/:id` → [server/routes/summaryRoutes.js](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/server/routes/summaryRoutes.js:0:0-0:0) → [summaryController.getVideoSummary](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/controllers/summaryController.js:3:0-12:2)
+- Mongo: `mongoose.connect(process.env.MONGO_URI)`
+- Centralized error handler logs stack and returns sanitized messages
+
+========================================
+CONTROLLERS AND SERVICES
+========================================
+Course generation: [server/controllers/courseController.js](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/server/controllers/courseController.js:0:0-0:0)
+- Validates body via [validateGenerateBody()](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/controllers/courseController.js:35:0-76:1)
+- Cache-first reuse:
+  - If `Course` with `title=topic` exists and `refresh=false`, enrich modules:
+    - Sanitize/replace `resources` via [webSearchService.sanitizeResources()](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/webSearchService.js:77:0-93:1) / [searchResources()](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/webSearchService.js:390:0-485:1)
+    - If summary too short/boilerplate, regenerate via [geminiService.summarizeText()](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/geminiService.js:105:0-187:2)
+    - Save and return
+- New course flow:
+  1) Outline via [geminiService.generateCourseOutline(topic)](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/geminiService.js:42:0-103:2)
+     - Robust JSON extraction ([extractJsonBlock](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/geminiService.js:6:0-24:1)), retries on 503, fallback on 429/503/other errors
+  2) For each module:
+     - Refine query via [refineQuery(title, objective)](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/controllers/courseController.js:19:0-33:1)
+     - YouTube search + details via [youtubeService.searchVideosWithDetails(q, 12)](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/youtubeService.js:115:0-135:2)
+     - Web resources via [webSearchService.searchResources(q, 10)](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/webSearchService.js:390:0-485:1) then [sanitizeResources](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/webSearchService.js:77:0-93:1)
+     - Apply optional filters: `minViews`, duration mins/max, `uploadedAfter`, allow/block channels
+     - Semantic rerank if `semantic=true`:
+       - Query vector via [embeddingService.embedText()](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/embeddingService.js:12:0-20:2)
+       - For each video, get or create `VideoEmbedding` (with transcript fallback)
+       - Score = cosineSim + small topic token boost – minor penalty for office/chart collisions
+       - Keep top 3 with `relevanceScore`
+     - Transcript → Summary:
+       - If transcript exists, pass as context to [geminiService.summarizeText()](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/geminiService.js:105:0-187:2)
+       - Else fallback context (module + videos) to [summarizeText()](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/geminiService.js:105:0-187:2)
+  3) Save `Course` (unique index on `title`) and return; handle duplicate race by fetching existing doc
+
+YouTube: [server/services/youtubeService.js](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/youtubeService.js:0:0-0:0)
+- [searchVideosWithDetails()](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/youtubeService.js:115:0-135:2):
+  - Initial search via `googleapis.youtube.search.list`
+  - Heuristic scoring function [scoreItem()](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/youtubeService.js:8:0-36:1)
+  - Fetch details via `youtube.videos.list`:
+    - `durationSec`, `publishedAt`, `channelId`, `channelTitle`, `viewCount`, `likeCount`, `description`
+  - Returns enriched video objects
+
+Transcripts: [server/services/transcriptService.js](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/transcriptService.js:0:0-0:0)
+- [getTranscript(videoId)](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/transcriptService.js:6:0-22:1) via `youtube-transcript` with exponential backoff retries
+- [getTranscriptForModule(videos)](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/transcriptService.js:24:0-31:2) fetches for first video
+
+Embeddings: [server/services/embeddingService.js](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/embeddingService.js:0:0-0:0)
+- Lazy-initializes `@xenova/transformers` pipeline `Xenova/all-MiniLM-L6-v2`
+- [embedText(text)](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/embeddingService.js:12:0-20:2) returns normalized mean pooled vector (number[])
+
+Gemini (LLM): [server/services/geminiService.js](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/geminiService.js:0:0-0:0)
+- Model: `gemini-1.5-flash`
+- [generateCourseOutline(topic)](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/geminiService.js:42:0-103:2): JSON-only contract; extraction + retries + fallback
+- [summarizeText(text)](cci:1://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/geminiService.js:105:0-187:2): deep 700–1100 word prose-first style with code snippets if helpful
+  - Sanitizes boilerplate phrases
+  - If too generic/short, enforces rewrite pass
+  - On 429/503/5xx, returns heuristic fallback paragraphs
+
+Web resources: [server/services/webSearchService.js](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/server/services/webSearchService.js:0:0-0:0)
+- Multi-source (Wikipedia, Arxiv, StackOverflow, Medium tag, Coursera/edX) + DuckDuckGo scraping
+- URL normalization: removes trackers, resolves DDG redirects
+- Scoring favors docs/tutorials/learn pages and excludes generic search/engine links
+- Curated fallback ensures non-empty set
+
+========================================
+DATA MODELS
+========================================
+[server/models/Course.js](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/server/models/Course.js:0:0-0:0)
+- `courseSchema` with unique `title` and `modules[]`
+- `moduleSchema` includes:
+  - `videos[]` with metadata: `videoId`, `title`, `thumbnailUrl`, `channelId`, `channelTitle`, `publishedAt`, `durationSec`, `viewCount`, `likeCount`, `relevanceScore`
+  - `resources[]` with `title`, `url`, `source`, `snippet`
+  - `summary`, optional `quiz` structure
+
+[server/models/VideoEmbedding.js](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/server/models/VideoEmbedding.js:0:0-0:0)
+- `videoId` unique
+- `embedding` Number[]
+- Video metadata cached for reuse
+
+Note: [server/models/User.js](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/server/models/User.js:0:0-0:0) and [server/models/UserProgress.js](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/server/models/UserProgress.js:0:0-0:0) are placeholders (missing `mongoose` import and model export). Not used yet.
+
+========================================
+API SURFACE
+========================================
+POST `/api/generate`
+- Body:
+  {
+    topic: string,
+    refresh?: boolean,
+    semantic?: boolean,
+    filters?: {
+      minViews?: number,
+      minMinutes?: number,
+      maxMinutes?: number,
+      uploadedAfter?: string (ISO),
+      channelAllow?: string[],
+      channelBlock?: string[]
+    }
+  }
+- 201/200: returns `Course` document
+- 400: validation error message
+- 500: { message: "Failed to generate course" }
+
+GET `/api/video-summary/:id`
+- Returns { transcript, summary }
+- 500 on error
+
+========================================
+ENV VARS
+========================================
+Server ([server/.env](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/server/.env:0:0-0:0)):
+- MONGO_URI
+- GEMINI_API_KEY
+- YOUTUBE_API_KEY
+- CLIENT_ORIGIN (comma-separated origins for CORS)
+- PORT (defaults to 5000)
+
+Client ([client/.env](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/client/.env:0:0-0:0)):
+- VITE_API_URL (e.g., http://localhost:5000)
+
+========================================
+RUN INSTRUCTIONS
+========================================
+- Install:
+  - `cd client && npm install`
+  - `cd server && npm install`
+- Env:
+  - [server/.env](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/server/.env:0:0-0:0) with MONGO_URI, GEMINI_API_KEY, YOUTUBE_API_KEY, CLIENT_ORIGIN (e.g., http://localhost:5173)
+  - [client/.env](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/client/.env:0:0-0:0) with VITE_API_URL (e.g., http://localhost:5000)
+- Start:
+  - Server: `cd server && npm start`
+  - Client: `cd client && npm run dev`
+- Open: `http://localhost:5173/app`
+
+========================================
+KNOWN GAPS / TODOs
+========================================
+- Theme toggle: dark-only is forced in [client/src/App.jsx](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/client/src/App.jsx:0:0-0:0); no light mode toggle yet
+- `User` and `UserProgress` models incomplete (not imported/exported; not used)
+- Root `youtube-transcript` dependency could be moved into [server/package.json](cci:7://file:///g:/AI_COURSE_BUILDER_PROJECT/server/package.json:0:0-0:0) for isolation
+- No auth; all endpoints public (OK for MVP)
+- No tests yet; consider controller/service tests with mocks
+
+========================================
+ANSWERING GUIDELINES
+========================================
+- When asked “how does X work?”: explain the end-to-end path through React → API → controller → services → DB, citing files
+- When asked “how to add feature Y?”: propose the minimal code changes, including files to modify and reasoning
+- When asked about security/scale/cost: mention helmet, rate-limit, sanitized DOM, local embeddings caching, and fallbacks
+- If uncertain or unimplemented: clearly state it and propose pragmatic implementation steps
+
+Now answer the user’s questions about this project using this context.
